@@ -2,7 +2,6 @@ import discord
 from discord import app_commands
 import sqlite3
 import random
-import os
 from datetime import datetime, timedelta
 
 TOKEN = os.environ.get("TOKEN")
@@ -52,7 +51,6 @@ def update_jackpot():
     c.execute("SELECT jackpot_number, total_bets FROM jackpot WHERE id=1")
     current = c.fetchone()
     new_total = current[1] + 1
-    if new_total % 10 == 0:
         new_jackpot = random.randint(1, 20)
         c.execute("UPDATE jackpot SET jackpot_number=?, total_bets=? WHERE id=1", (new_jackpot, new_total))
         jackpot = new_jackpot
@@ -69,9 +67,6 @@ async def on_ready():
 
 @tree.command(name="balance", description="Mostra il tuo saldo")
 async def balance(interaction: discord.Interaction):
-    dollars, tokens = get_user(interaction.user.id)
-    await interaction.response.send_message(f"**{interaction.user.display_name}**\n💵 Dollari: **{dollars}**\n🎟️ Token: **{tokens}**")
-
 @tree.command(name="daily", description="Bonus giornaliero")
 async def daily(interaction: discord.Interaction):
     user_id = interaction.user.id
@@ -97,11 +92,9 @@ async def buy(interaction: discord.Interaction, quantità: int):
     if dollars < costo: 
         return await interaction.response.send_message(f"❌ Ti servono {costo} 💵!")
     add_dollars(interaction.user.id, -costo)
-    add_tokens(interaction.user.id, quantità)
     await interaction.response.send_message(f"✅ Hai comprato **{quantità} 🎟️**!")
 
 @tree.command(name="bet", description="Scommetti su un numero")
-@app_commands.describe(numero="Numero 1-20", quantità="Token da puntare")
 async def bet(interaction: discord.Interaction, numero: int, quantità: int):
     if not 1 <= numero <= 20 or quantità < 1:
         return await interaction.response.send_message("❌ Numero tra 1-20 e quantità ≥1!")
@@ -123,7 +116,6 @@ async def bet(interaction: discord.Interaction, numero: int, quantità: int):
         vincita = quantità * 10
         add_dollars(interaction.user.id, vincita)
         embed.description = f"**JACKPOT!** 🎉🎉🎉 Il numero **{numero}** era il Jackpot!"
-        embed.add_field(name="Vincita", value=f"**+{vincita} 💵** (x10)", inline=False)
     elif is_normal_win:
         vincita = quantità * 2
         add_dollars(interaction.user.id, vincita)
