@@ -58,7 +58,6 @@ def update_jackpot():
     c.execute("SELECT jackpot_number, total_bets FROM jackpot WHERE id=1")
     current = c.fetchone()
     new_total = current[1] + 1
-    
     if new_total % 10 == 0:
         new_jackpot = random.randint(1, 20)
         c.execute("UPDATE jackpot SET jackpot_number=?, total_bets=? WHERE id=1", (new_jackpot, new_total))
@@ -71,7 +70,7 @@ def update_jackpot():
 @bot.event
 async def on_ready():
     await tree.sync()
-    print(f'✅ Bot RDR2 RP avviato correttamente come {bot.user}')
+    print(f'✅ Bot avviato correttamente come {bot.user}')
 
 # ================== COMANDI ==================
 @tree.command(name="balance", description="Mostra il tuo saldo")
@@ -84,12 +83,10 @@ async def daily(interaction: discord.Interaction):
     user_id = interaction.user.id
     c.execute("SELECT last_daily FROM users WHERE user_id=?", (user_id,))
     result = c.fetchone()
-    
     if result and result[0]:
         last = datetime.fromisoformat(result[0])
         if datetime.now() - last < timedelta(days=1):
             return await interaction.response.send_message("❌ Hai già ritirato il daily oggi!")
-    
     reward = random.randint(120, 250)
     add_dollars(user_id, reward)
     c.execute("UPDATE users SET last_daily=? WHERE user_id=?", (datetime.now().isoformat(), user_id))
@@ -101,12 +98,10 @@ async def daily(interaction: discord.Interaction):
 async def buy(interaction: discord.Interaction, quantità: int):
     if quantità < 1:
         return await interaction.response.send_message("❌ La quantità deve essere maggiore di 0!")
-    
     dollars, _ = get_user(interaction.user.id)
     costo = quantità * 10
     if dollars < costo:
         return await interaction.response.send_message(f"❌ Ti servono **{costo} 💵** per comprare {quantità} Token!")
-    
     add_dollars(interaction.user.id, -costo)
     add_tokens(interaction.user.id, quantità)
     await interaction.response.send_message(f"✅ Hai comprato **{quantità} 🎟️** per **{costo} 💵**!")
@@ -116,7 +111,6 @@ async def buy(interaction: discord.Interaction, quantità: int):
 async def bet(interaction: discord.Interaction, numero: int, quantità: int):
     if not (1 <= numero <= 20) or quantità < 1:
         return await interaction.response.send_message("❌ Usa un numero tra 1 e 20 e almeno 1 Token!")
-
     _, tokens = get_user(interaction.user.id)
     if tokens < quantità:
         return await interaction.response.send_message(f"❌ Hai solo **{tokens} Token**!")
@@ -128,7 +122,8 @@ async def bet(interaction: discord.Interaction, numero: int, quantità: int):
 
     add_tokens(interaction.user.id, -quantità)
 
-    embed = discord.Embed(title="🎰 Scommessa RDR2", color=0xFFD700 if is_jackpot else (0x00ff00 if is_win else 0xff0000))
+    embed = discord.Embed(title="🎰 Scommessa RDR2", 
+                         color=0xFFD700 if is_jackpot else (0x00ff00 if is_win else 0xff0000))
 
     if is_jackpot:
         vincita = quantità * 10
