@@ -2,11 +2,10 @@ import discord
 from discord import app_commands
 import sqlite3
 import random
-import os
 from datetime import datetime, timedelta
-from keep_alive import keep_alive  # Per tenere il bot online
+import os
 
-TOKEN = os.environ.get("TOKEN")  # Useremo le variabili d'ambiente
+TOKEN = os.environ.get("TOKEN")
 
 intents = discord.Intents.default()
 intents.message_content = True
@@ -68,6 +67,8 @@ async def on_ready():
     await tree.sync()
     print(f'✅ Bot avviato come {bot.user}')
 
+# (Il resto dei comandi rimane uguale - balance, daily, buy, bet, give)
+
 @tree.command(name="balance", description="Mostra il tuo saldo")
 async def balance(interaction: discord.Interaction):
     dollars, tokens = get_user(interaction.user.id)
@@ -78,28 +79,23 @@ async def daily(interaction: discord.Interaction):
     user_id = interaction.user.id
     c.execute("SELECT last_daily FROM users WHERE user_id=?", (user_id,))
     result = c.fetchone()
-    
     if result and result[0]:
         last = datetime.fromisoformat(result[0])
         if datetime.now() - last < timedelta(days=1):
             return await interaction.response.send_message("❌ Hai già preso il daily oggi!")
-    
     reward = random.randint(120, 250)
     add_dollars(user_id, reward)
     c.execute("UPDATE users SET last_daily=? WHERE user_id=?", (datetime.now().isoformat(), user_id))
     conn.commit()
-    await interaction.response.send_message(f"🎉 +**{reward} 💵** ritirati!")
+    await interaction.response.send_message(f"🎉 +**{reward} 💵**!")
 
 @tree.command(name="buy", description="Compra Token (10💵 = 1 Token)")
 @app_commands.describe(quantità="Numero di token")
 async def buy(interaction: discord.Interaction, quantità: int):
-    if quantità < 1: 
-        return await interaction.response.send_message("❌ Quantità non valida!")
+    if quantità < 1: return await interaction.response.send_message("❌ Quantità non valida!")
     dollars, _ = get_user(interaction.user.id)
     costo = quantità * 10
-    if dollars < costo: 
-        return await interaction.response.send_message(f"❌ Ti servono {costo} 💵!")
-    
+    if dollars < costo: return await interaction.response.send_message(f"❌ Ti servono {costo} 💵!")
     add_dollars(interaction.user.id, -costo)
     add_tokens(interaction.user.id, quantità)
     await interaction.response.send_message(f"✅ Hai comprato **{quantità} 🎟️**!")
@@ -109,7 +105,6 @@ async def buy(interaction: discord.Interaction, quantità: int):
 async def bet(interaction: discord.Interaction, numero: int, quantità: int):
     if not 1 <= numero <= 20 or quantità < 1:
         return await interaction.response.send_message("❌ Numero tra 1-20 e quantità ≥1!")
-
     _, tokens = get_user(interaction.user.id)
     if tokens < quantità:
         return await interaction.response.send_message(f"❌ Hai solo {tokens} Token!")
@@ -121,8 +116,7 @@ async def bet(interaction: discord.Interaction, numero: int, quantità: int):
 
     add_tokens(interaction.user.id, -quantità)
 
-    embed = discord.Embed(title="🎰 Scommessa RDR2", 
-                         color=0xFFD700 if is_jackpot else (0x00ff00 if is_normal_win else 0xff0000))
+    embed = discord.Embed(title="🎰 Scommessa RDR2", color=0xFFD700 if is_jackpot else (0x00ff00 if is_normal_win else 0xff0000))
 
     if is_jackpot:
         vincita = quantità * 10
@@ -143,5 +137,12 @@ async def bet(interaction: discord.Interaction, numero: int, quantità: int):
 
     await interaction.response.send_message(embed=embed)
 
-keep_alive()
+@tree.command(name="give", description="Admin: dai dollari o token")
+async def give(interaction: discord.Interaction, membro: discord.Member, dollari: int = 0, token: int = 0):
+    if not interaction.user.guild_permissions.administrator:
+        return await interaction.response.send_message("❌ Solo Admin!", ephemeral=True)
+    if dollari > 0: add_dollars(membro.id, dollari)
+    if token > 0: add_tokens(membro.id, token)
+    await interaction.response.send_message(f"✅ Consegnato a {membro.mention}")
+
 bot.run(MTUyMzk4NTYyOTkyOTY3MjcwNA.GrnciA.ThRI-pHzLcTUsKOjTv5RFnLg99wuShAVX7nrmU)
