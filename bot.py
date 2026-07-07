@@ -2,8 +2,8 @@ import discord
 from discord import app_commands
 import sqlite3
 import random
-from datetime import datetime, timedelta
 import os
+from datetime import datetime, timedelta
 
 TOKEN = os.environ.get("TOKEN")
 
@@ -14,6 +14,7 @@ intents.members = True
 bot = discord.Client(intents=intents)
 tree = app_commands.CommandTree(bot)
 
+# Database
 conn = sqlite3.connect('rdr2_economy.db')
 c = conn.cursor()
 
@@ -51,7 +52,6 @@ def update_jackpot():
     c.execute("SELECT jackpot_number, total_bets FROM jackpot WHERE id=1")
     current = c.fetchone()
     new_total = current[1] + 1
-    
     if new_total % 10 == 0:
         new_jackpot = random.randint(1, 20)
         c.execute("UPDATE jackpot SET jackpot_number=?, total_bets=? WHERE id=1", (new_jackpot, new_total))
@@ -66,8 +66,6 @@ def update_jackpot():
 async def on_ready():
     await tree.sync()
     print(f'✅ Bot avviato come {bot.user}')
-
-# (Il resto dei comandi rimane uguale - balance, daily, buy, bet, give)
 
 @tree.command(name="balance", description="Mostra il tuo saldo")
 async def balance(interaction: discord.Interaction):
@@ -92,10 +90,12 @@ async def daily(interaction: discord.Interaction):
 @tree.command(name="buy", description="Compra Token (10💵 = 1 Token)")
 @app_commands.describe(quantità="Numero di token")
 async def buy(interaction: discord.Interaction, quantità: int):
-    if quantità < 1: return await interaction.response.send_message("❌ Quantità non valida!")
+    if quantità < 1: 
+        return await interaction.response.send_message("❌ Quantità non valida!")
     dollars, _ = get_user(interaction.user.id)
     costo = quantità * 10
-    if dollars < costo: return await interaction.response.send_message(f"❌ Ti servono {costo} 💵!")
+    if dollars < costo: 
+        return await interaction.response.send_message(f"❌ Ti servono {costo} 💵!")
     add_dollars(interaction.user.id, -costo)
     add_tokens(interaction.user.id, quantità)
     await interaction.response.send_message(f"✅ Hai comprato **{quantità} 🎟️**!")
@@ -116,7 +116,8 @@ async def bet(interaction: discord.Interaction, numero: int, quantità: int):
 
     add_tokens(interaction.user.id, -quantità)
 
-    embed = discord.Embed(title="🎰 Scommessa RDR2", color=0xFFD700 if is_jackpot else (0x00ff00 if is_normal_win else 0xff0000))
+    embed = discord.Embed(title="🎰 Scommessa RDR2", 
+                         color=0xFFD700 if is_jackpot else (0x00ff00 if is_normal_win else 0xff0000))
 
     if is_jackpot:
         vincita = quantità * 10
